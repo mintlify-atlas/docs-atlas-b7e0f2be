@@ -1,0 +1,175 @@
+---
+title: "Multi-platform Helm setup with matrix builds"
+description: "Use a GitHub Actions matrix strategy to install and validate Helm across Linux, macOS, and Windows runners, including ARM64 architectures."
+---
+
+You can run `azure/setup-helm` on any GitHub Actions runner — Linux (amd64 and arm64), macOS (amd64 and Apple Silicon), and Windows. A matrix strategy lets you test a single workflow configuration against all of these combinations at once, catching platform-specific issues before they reach production.
+
+## Supported platforms and architectures
+
+The action determines the correct Helm archive to download based on the runner's operating system and CPU architecture at runtime.
+
+| Platform | Architectures | Archive format |
+|----------|--------------|---------------|
+| Linux    | amd64, arm64  | `.tar.gz`      |
+| macOS    | amd64, arm64  | `.tar.gz`      |
+| Windows  | amd64, arm64  | `.zip`         |
+
+Linux and macOS runners receive a `.tar.gz` archive; Windows runners receive a `.zip` archive. The action handles extraction automatically — you do not need to configure this.
+
+<Note>
+  ARM64 support is available on `ubuntu-24.04-arm` for Linux and on `macos-latest` for Apple Silicon (M1/M2/M3). The `macos-latest` runner image currently maps to an arm64 host, so you get ARM64 Helm without any additional configuration.
+</Note>
+
+## Matrix across operating systems and versions
+
+The workflow below installs two different Helm versions on three operating systems, producing six parallel jobs. It mirrors the pattern used in the action's own integration tests.
+
+```yaml multi-platform.yml
+name: Multi-platform Helm setup
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  setup-helm:
+    name: Helm ${{ matrix.helm-version }} on ${{ matrix.os }}
+    strategy:
+      matrix:
+        os:
+          - ubuntu-latest
+          - ubuntu-24.04-arm
+          - macos-latest
+          - windows-latest
+        helm-version:
+          - v3.18.4
+          - v3.17.0
+      fail-fast: false
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Helm
+        id: install
+        uses: azure/setup-helm@v5
+        with:
+          version: ${{ matrix.helm-version }}
+
+      - name: Verify Helm version (Linux and macOS)
+        if: runner.os != 'Windows'
+        run: |
+          INSTALLED=$(helm version --short)
+          echo "Installed: $INSTALLED"
+          if [[ "$INSTALLED" != *"${{ matrix.helm-version }}"* ]]; then
+            echo "Version mismatch: expected ${{ matrix.helm-version }}"
+            exit 1
+          fi
+
+      - name: Verify Helm version (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $installed = helm version --short
+          Write-Host "Installed: $installed"
+          if (-not $installed.Contains("${{ matrix.helm-version }}")) {
+            Write-Error "Version mismatch: expected ${{ matrix.helm-version }}"
+            exit 1
+          }
+```
+
+Setting `fail-fast: false` lets all matrix jobs run to completion even if one fails, so you get a full cross-platform picture in a single workflow run.
+
+## Shell differences by platform
+
+Shell syntax differs between Windows and Linux/macOS runners. Use the `runner.os` context and the `if` conditional to run the correct shell commands on each platform.
+
+<Tabs>
+  <Tab title="Linux and macOS">
+    On Linux and macOS runners the default shell is `bash`. You can use standard POSIX syntax and tools.
+
+    ```yaml bash-step
+    - name: Run Helm command (Linux and macOS)
+      if: runner.os != 'Windows'
+      run: |
+        helm version
+        helm repo add stable https://charts.helm.sh/stable
+        helm repo update
+    ```
+  </Tab>
+  <Tab title="Windows">
+    On Windows runners the default shell is `pwsh` (PowerShell). Specify `shell: pwsh` explicitly to avoid ambiguity.
+
+    ```yaml pwsh-step
+    - name: Run Helm command (Windows)
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        helm version
+        helm repo add stable https://charts.helm.sh/stable
+        helm repo update
+    ```
+  </Tab>
+</Tabs>
+
+<Tip>
+  Many Helm CLI commands work identically across platforms. Split into separate steps only when you need shell-specific syntax — for example, string interpolation, conditionals, or calling platform-specific tools alongside Helm.
+</Tip>
+
+## OS-only matrix (no version dimension)
+
+If you want to validate one Helm version across all supported runners without the version dimension, use the simpler matrix below. This matches the pattern from the action's integration tests.
+
+```yaml os-only-matrix.yml
+name: Cross-platform Helm check
+
+on: [push]
+
+jobs:
+  helm-check:
+    strategy:
+      matrix:
+        os:
+          - ubuntu-latest
+          - ubuntu-24.04-arm
+          - macos-latest
+      fail-fast: false
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v5
+        with:
+          version: 'v3.18.4'
+
+      - name: Verify Helm
+        run: helm version
+```
+
+<Warning>
+  Windows is not included in this particular example because the action's integration tests cover `ubuntu-latest`, `ubuntu-24.04-arm`, and `macos-latest`. If your application ships on Windows, add `windows-latest` to the `os` matrix and pair it with a PowerShell verification step as shown above.
+</Warning>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Basic deployment" icon="rocket" href="/examples/basic-deployment">
+    See a complete workflow that deploys a Helm chart to a Kubernetes cluster.
+  </Card>
+  <Card title="Version selection" icon="tag" href="/usage/version-selection">
+    Learn how to pin a version, use `latest`, or omit the leading `v`.
+  </Card>
+  <Card title="Custom download URL" icon="link" href="/usage/custom-download-url">
+    Point the action at an internal mirror for air-gapped or restricted environments.
+  </Card>
+  <Card title="Inputs and outputs" icon="sliders" href="/usage/inputs-outputs">
+    Full reference for every input and output, including `helm-path`.
+  </Card>
+</CardGroup>

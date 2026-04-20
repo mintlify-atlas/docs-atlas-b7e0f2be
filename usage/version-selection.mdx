@@ -1,0 +1,58 @@
+---
+title: "Selecting a Helm version"
+description: "How to specify the Helm version for azure/setup-helm: use latest, pin an exact release, or omit the v prefix. Includes stable fallback behavior details."
+---
+
+The `azure/setup-helm` action gives you three ways to specify the Helm version you want on your runner: automatic resolution of the latest release, an exact version with the `v` prefix, or an exact version without it. Choose the format that best fits your workflow's stability requirements.
+
+<Warning>
+  v2 and later of `azure/setup-helm` only support Helm 3. Do not specify a Helm 2.x version string — the action will attempt to download an archive that does not exist at the expected URL.
+</Warning>
+
+## Version formats
+
+<Tabs>
+  <Tab title="latest">
+    Pass `latest` (case-insensitive) to install the most recent stable Helm release. The action fetches the current version string from `https://get.helm.sh/helm-latest-version` at runtime.
+
+    ```yaml
+    - uses: azure/setup-helm@v5.0.0
+      with:
+        version: 'latest'
+    ```
+
+    <Note>
+      If the version discovery request fails — for example, due to a network error in a restricted environment — the action falls back to the hardcoded stable version `v3.18.4` and logs a warning. If your workflow depends on a specific version higher than `v3.18.4`, pin that version explicitly rather than relying on `latest`.
+    </Note>
+  </Tab>
+  <Tab title="v3.18.4 (with v prefix)">
+    Provide a fully-prefixed semantic version to install an exact release. This is the recommended format for production workflows.
+
+    ```yaml
+    - uses: azure/setup-helm@v5.0.0
+      with:
+        version: 'v3.18.4'
+    ```
+  </Tab>
+  <Tab title="3.18.4 (without v prefix)">
+    You can omit the leading `v`. The action detects that the string does not start with `v` and prepends it automatically before resolving the download.
+
+    ```yaml
+    - uses: azure/setup-helm@v5.0.0
+      with:
+        version: '3.18.4'
+    ```
+
+    This produces the same result as passing `v3.18.4`.
+  </Tab>
+</Tabs>
+
+## Stable fallback version
+
+The action defines a hardcoded fallback: `v3.18.4`. This value is used only when `version` is set to `latest` and the request to `https://get.helm.sh/helm-latest-version` fails. In all other cases the version you specify is used directly.
+
+## Recommendations
+
+<Tip>
+  Pin an explicit version such as `v3.18.4` in production workflows. Using `latest` means the installed Helm version can change between workflow runs, which may cause unexpected differences in chart rendering, command syntax, or plugin compatibility. Pinning gives you reproducible builds and makes version upgrades a deliberate choice.
+</Tip>

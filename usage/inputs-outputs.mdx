@@ -1,0 +1,60 @@
+---
+title: "Inputs and outputs reference"
+description: "Complete reference for all inputs and outputs supported by the azure/setup-helm action, including version, token, downloadBaseURL, and helm-path."
+---
+
+The `azure/setup-helm` action accepts three inputs that control which Helm version is installed and where it is downloaded from. After the action runs, it exposes one output you can use in subsequent steps to reference the cached binary directly.
+
+## Inputs
+
+<ParamField path="version" type="string" required default="latest">
+  The Helm version to install. Accepts `latest`, a fully-prefixed semantic version such as `v3.18.4`, or a version string without the `v` prefix such as `3.18.4` — the action prepends `v` automatically.
+
+  When set to `latest`, the action fetches the current stable release from `https://get.helm.sh/helm-latest-version`. If that request fails, the action falls back to a hardcoded stable version.
+</ParamField>
+
+<ParamField path="token" type="string" deprecated>
+  A GitHub token. This input was previously required to look up the latest Helm release but is no longer needed.
+
+  <Warning>
+    The `token` input is deprecated. You do not need to pass a GitHub token to this action. Any existing workflows that supply this input will continue to work, but you should remove it on your next update.
+  </Warning>
+</ParamField>
+
+<ParamField path="downloadBaseURL" type="string" default="https://get.helm.sh">
+  The base URL used to construct the Helm archive download link. Override this when your runner cannot reach the public Helm release server — for example, in air-gapped environments or behind a corporate proxy that mirrors Helm releases internally.
+</ParamField>
+
+## Outputs
+
+<ResponseField name="helm-path" type="string">
+  The absolute path to the cached Helm binary on the runner. The action also prepends the directory containing this binary to `PATH`, so you can call `helm` directly in subsequent steps without referencing this output explicitly.
+</ResponseField>
+
+## Using the output in a subsequent step
+
+Reference the output using `steps.<step-id>.outputs.helm-path`, where `<step-id>` is the `id` you set on the `azure/setup-helm` step.
+
+```yaml helm-path-example.yml
+- uses: azure/setup-helm@v5.0.0
+  id: install-helm
+  with:
+    version: 'v3.18.4'
+
+- name: Print Helm binary path
+  run: echo "Helm is at ${{ steps.install-helm.outputs.helm-path }}"
+
+- name: Run Helm version check
+  run: "${{ steps.install-helm.outputs.helm-path }}" version
+```
+
+Because the action also adds the binary directory to `PATH`, most workflows can simply call `helm` directly after the install step without reading the output at all.
+
+```yaml path-example.yml
+- uses: azure/setup-helm@v5.0.0
+  with:
+    version: 'v3.18.4'
+
+- name: Verify installation
+  run: helm version
+```

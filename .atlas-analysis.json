@@ -1,0 +1,57 @@
+{
+  "projectType": "infrastructure",
+  "projectName": "setup-helm",
+  "projectDescription": "A GitHub Action that installs a specific version of the Helm CLI on GitHub Actions runners.",
+  "theme": "aspen",
+  "primaryColor": "#f58914",
+  "lightColor": "#ffffff",
+  "darkColor": null,
+  "navigation": {
+    "groups": [
+      {
+        "group": "Get Started",
+        "pages": [
+          "introduction",
+          "quickstart"
+        ]
+      },
+      {
+        "group": "Usage",
+        "pages": [
+          "usage/inputs-outputs",
+          "usage/version-selection",
+          "usage/custom-download-url"
+        ]
+      },
+      {
+        "group": "Examples",
+        "pages": [
+          "examples/basic-deployment",
+          "examples/multi-platform"
+        ]
+      },
+      {
+        "group": "Reference",
+        "pages": [
+          "reference/changelog",
+          "reference/contributing",
+          "reference/security"
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Install any specific Helm version (including 'latest') on GitHub Actions runners",
+    "Automatic tool caching via @actions/tool-cache for faster subsequent runs",
+    "Cross-platform support: Linux (amd64/arm64), macOS (amd64/arm64), and Windows (amd64/arm64)",
+    "Outputs the cached helm binary path for use in downstream steps",
+    "Graceful fallback to a stable default version when latest version fetch fails",
+    "Custom download base URL support for air-gapped or mirrored environments"
+  ],
+  "publicApiSurface": [
+    "input: version — Helm version to install (e.g. 'latest', 'v3.18.4', '3.18.4')",
+    "input: token — GitHub token (deprecated, no longer required)",
+    "input: downloadBaseURL — Base URL for Helm binary downloads (default: https://get.helm.sh)",
+    "output: helm-path — Path to the cached helm binary"
+  ]
+}

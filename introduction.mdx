@@ -1,0 +1,78 @@
+---
+title: "What is setup-helm?"
+description: "setup-helm is a GitHub Action that installs the Helm CLI on any Actions runner, caches the binary, and adds it to PATH for Kubernetes deployments in CI/CD."
+---
+
+`azure/setup-helm` is a GitHub Action maintained by Microsoft Azure that installs a specific version of the Helm CLI onto your GitHub Actions runner. It handles downloading, caching, and PATH registration automatically, so every subsequent step in your workflow can call `helm` directly without any manual setup.
+
+## Why use setup-helm
+
+Helm is the standard package manager for Kubernetes. When you deploy applications to a cluster from a GitHub Actions workflow, you need the `helm` binary present on the runner before you can install charts, upgrade releases, or run template rendering. `setup-helm` takes care of that prerequisite in a single step, with built-in caching so repeated runs don't re-download the binary.
+
+<CardGroup cols={2}>
+  <Card title="Get started" icon="rocket" href="/quickstart">
+    Add Helm to your workflow in under five minutes with a step-by-step guide.
+  </Card>
+  <Card title="Inputs and outputs" icon="sliders" href="/usage/inputs-outputs">
+    Reference for every input the action accepts and the output it sets.
+  </Card>
+  <Card title="Version selection" icon="tag" href="/usage/version-selection">
+    Learn how to pin a version, use latest, or supply a custom download URL.
+  </Card>
+  <Card title="Examples" icon="code" href="/examples/basic-deployment">
+    Complete workflow examples for common Kubernetes deployment scenarios.
+  </Card>
+</CardGroup>
+
+## How it works internally
+
+When the action runs, it executes the following sequence:
+
+1. **Resolve the version.** If you pass `latest`, the action fetches the current stable release tag from `https://get.helm.sh/helm-latest-version`. If that request fails for any reason, it falls back to the hardcoded stable version (`v3.18.4`) and emits a warning. If you pass a semantic version string without a leading `v` (for example `3.18.4`), the action prefixes it automatically before continuing.
+
+2. **Check the tool cache.** The action calls `@actions/tool-cache` to look for a previously cached copy of that exact version. If one exists, it restores from cache and skips the download entirely.
+
+3. **Download and extract.** When no cached copy is found, the action builds a platform-specific download URL pointing to `https://get.helm.sh` (or a custom base URL you provide), downloads the archive, and extracts it. On Linux and macOS the archive is a `.tar.gz`; on Windows it is a `.zip`.
+
+4. **Cache the binary.** The extracted directory is stored in the runner's tool cache under the `helm` tool name and the resolved version string, so future runs of the same version skip the download.
+
+5. **Register on PATH.** The directory containing the `helm` (or `helm.exe`) binary is prepended to the `PATH` environment variable for all subsequent steps using `core.addPath`.
+
+6. **Set the output.** The full path to the cached binary is written to the `helm-path` output so downstream steps can reference it directly.
+
+<Note>
+  The `token` input is accepted for backward compatibility but is no longer used. You do not need to pass `github.token` to this action.
+</Note>
+
+## Cross-platform support
+
+The action selects the correct archive for the current runner automatically, based on the operating system and CPU architecture reported by Node.js at runtime.
+
+| Platform | Architecture |
+|----------|-------------|
+| Linux    | amd64, arm64 |
+| macOS    | amd64, arm64 |
+| Windows  | amd64, arm64 |
+
+The download URL is assembled as `helm-{version}-{platform}-{arch}.{ext}` where `win32` is normalized to `windows` and `x64` is normalized to `amd64` before the URL is constructed.
+
+## Stable fallback version
+
+When you use `version: 'latest'` and the request to `https://get.helm.sh/helm-latest-version` fails (for example due to a network timeout or an outage), the action does not fail the job. Instead it logs a warning and installs `v3.18.4`, which is the hardcoded fallback defined in the action source. If your workflow requires a version newer than `v3.18.4`, pin that version explicitly rather than relying on `latest`.
+
+## Current version and runtime
+
+The current major version is **v5**, which runs on the **Node.js 24** runtime (`using: 'node24'` in `action.yml`). Reference it in your workflow as `azure/setup-helm@v5`.
+
+## License and provenance
+
+`setup-helm` is open source software released under the **MIT license** and maintained by the Microsoft Azure team. Contributions are welcome; contributors must sign a Contributor License Agreement (CLA) before a pull request can be merged.
+
+<CardGroup cols={2}>
+  <Card title="Contributing guide" icon="git-pull-request" href="/reference/contributing">
+    How to set up the project locally, run tests, and submit a pull request.
+  </Card>
+  <Card title="Security policy" icon="shield" href="/reference/security">
+    How to report vulnerabilities and review the project's security posture.
+  </Card>
+</CardGroup>

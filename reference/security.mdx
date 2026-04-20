@@ -1,0 +1,45 @@
+---
+title: "Security policy for setup-helm"
+description: "How to report security vulnerabilities in azure/setup-helm via the Microsoft Security Response Center, and the project's support scope and pinning practices."
+---
+
+Microsoft takes the security of its software products and services seriously. This includes all source code repositories managed through Microsoft's GitHub organizations, including [Azure](https://github.com/Azure), [Microsoft](https://github.com/Microsoft), [DotNet](https://github.com/dotnet), [AspNet](https://github.com/aspnet), [Xamarin](https://github.com/xamarin), and [many more](https://opensource.microsoft.com/). If you believe you have found a security vulnerability in `setup-helm`, follow the responsible disclosure process described below.
+
+<Warning>
+  `setup-helm` is an open source project that is **not** covered by the [Microsoft Azure support policy](https://support.microsoft.com/en-us/help/2941892/support-for-linux-and-open-source-technology-in-azure). For general bugs and questions, [search open issues](https://github.com/Azure/setup-helm/issues) or [open a new one](https://github.com/Azure/setup-helm/issues/new/choose). The project maintainers will respond to the best of their abilities.
+</Warning>
+
+## Reporting security vulnerabilities
+
+<Note>
+  **Do not report security vulnerabilities through public GitHub issues.** Public disclosure before a fix is available puts all users at risk. Use the private channels described below instead.
+
+  Report vulnerabilities to the **Microsoft Security Response Center (MSRC)** at [https://msrc.microsoft.com/create-report](https://msrc.microsoft.com/create-report).
+
+  If you prefer to submit without logging in, email [secure@microsoft.com](mailto:secure@microsoft.com). Where possible, encrypt your message using the [Microsoft Security Response Center PGP key](https://www.microsoft.com/en-us/msrc/pgp-key-msrc).
+
+  You should receive a response within 24 hours. If you do not, follow up by email to confirm your original message was received. Additional information is available at [microsoft.com/msrc](https://www.microsoft.com/msrc).
+</Note>
+
+To help the MSRC triage your report quickly, include as much of the following information as you can:
+
+- **Type of issue** — for example, buffer overflow, SQL injection, or cross-site scripting
+- **Source file paths** — full paths of the files related to the issue
+- **Affected code location** — the tag, branch, commit, or direct URL where the vulnerable code lives
+- **Reproduction steps** — any special configuration required and a step-by-step guide to reproduce the issue
+- **Proof-of-concept or exploit code** — if available
+- **Impact** — a description of how an attacker could exploit the issue
+
+If you are reporting as part of a bug bounty program, more complete reports can result in a higher bounty award. Visit the [Microsoft Bug Bounty Program](https://microsoft.com/msrc/bounty) page for details on active programs.
+
+## Disclosure policy
+
+Microsoft follows the principle of [Coordinated Vulnerability Disclosure](https://www.microsoft.com/en-us/msrc/cvd). Under this policy, Microsoft works with the reporter to understand, reproduce, and fix the issue before any public disclosure. All communications should be in English.
+
+## Dependency pinning
+
+As of [v4.3.1](https://github.com/Azure/setup-helm/pull/167), the action pins all of its own action dependencies to specific commit SHAs rather than mutable version tags. This reduces the risk of a compromised upstream action silently affecting your workflows. Dependabot (added in v4.3.0) keeps these pinned versions up to date automatically.
+
+## Non-security issues
+
+For bugs that are not security vulnerabilities, [search open issues on GitHub](https://github.com/Azure/setup-helm/issues) to see if the problem is already tracked, or [open a new issue](https://github.com/Azure/setup-helm/issues/new/choose) if it is not.

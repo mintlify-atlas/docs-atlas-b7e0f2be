@@ -1,97 +1,54 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "setup-helm: Install Helm in GitHub Actions"
+description: "setup-helm is a GitHub Action that installs any version of the Helm CLI on your GitHub Actions runners, with built-in caching and cross-platform support."
 ---
 
-## Setting up
+`setup-helm` is an official Microsoft Azure GitHub Action that installs the Helm CLI on your GitHub Actions runner. Whether you need a specific pinned version or always want the latest stable release, `setup-helm` handles downloading, caching, and adding Helm to your PATH — so your workflow can deploy to Kubernetes without extra setup steps.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Add Helm to your workflow in under five minutes
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Inputs & Outputs" icon="sliders" href="/usage/inputs-outputs">
+    Full reference for all action inputs and outputs
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Version Selection" icon="tag" href="/usage/version-selection">
+    Pin a version, use latest, or omit the v prefix
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Examples" icon="book-open" href="/examples/basic-deployment">
+    Real-world workflow examples for common Kubernetes deployments
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## What setup-helm does
 
-Everything you need to create world-class documentation.
+`setup-helm` downloads the Helm binary for the runner's platform and architecture, caches it using the GitHub Actions tool cache, prepends it to the `PATH`, and exposes the binary path as a step output.
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+<Steps>
+  <Step title="Add the action to your workflow">
+    Reference `azure/setup-helm@v5` in any workflow step that needs Helm.
+  </Step>
+  <Step title="Specify a version">
+    Use `latest` for the newest stable release, or pin to any semantic version like `v3.18.4`.
+  </Step>
+  <Step title="Run helm commands">
+    Subsequent steps can call `helm` directly — the binary is on the PATH and ready to use.
+  </Step>
+</Steps>
 
-## Need inspiration?
+## Key features
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<CardGroup cols={2}>
+  <Card title="Tool caching" icon="bolt">
+    Helm binaries are cached between runs, reducing workflow time on repeated executions.
+  </Card>
+  <Card title="Cross-platform" icon="layer-group">
+    Supports Linux, macOS, and Windows on both amd64 and arm64 architectures.
+  </Card>
+  <Card title="Flexible versioning" icon="code-branch">
+    Install `latest`, any `vX.Y.Z` tag, or omit the leading `v` — all formats are accepted.
+  </Card>
+  <Card title="Custom download URL" icon="link">
+    Point to an internal mirror or air-gapped registry with `downloadBaseURL`.
+  </Card>
+</CardGroup>

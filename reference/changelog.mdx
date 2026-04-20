@@ -1,0 +1,94 @@
+---
+title: "setup-helm release history and changelog"
+description: "Full version history for azure/setup-helm, covering breaking changes, new features, bug fixes, and dependency updates from v4.0.0 through v5.0.0."
+---
+
+The `setup-helm` action follows semantic versioning. Breaking changes increment the major version, new features increment the minor version, and patches cover fixes and dependency bumps. Use this page to understand what changed between versions and to plan upgrades.
+
+<AccordionGroup>
+  <Accordion title="v5.x — Node.js 24 runtime">
+    ## v5.0.0 — 2026-03-23
+
+    This release upgrades the action runner from Node.js 20 to Node.js 24, which is a **breaking change** if your self-hosted runners do not yet have Node.js 24 available. Hosted GitHub runners are updated automatically.
+
+    ### Breaking changes
+
+    - [#259 — Update Node.js runtime from node20 to node24](https://github.com/Azure/setup-helm/pull/259)
+
+    ### Dependency updates
+
+    - [#263 — Bump undici](https://github.com/Azure/setup-helm/pull/263)
+    - [#257 — Bump undici and @actions/http-client](https://github.com/Azure/setup-helm/pull/257)
+    - [#256 — Bump minimatch](https://github.com/Azure/setup-helm/pull/256)
+    - [#248 — Bump the actions group with 2 updates](https://github.com/Azure/setup-helm/pull/248)
+    - [#247 — Bump the actions group with 3 updates](https://github.com/Azure/setup-helm/pull/247)
+    - [#246 — Bump @types/node from 25.0.2 to 25.0.3](https://github.com/Azure/setup-helm/pull/246)
+    - [#245 — Bump the actions group with 3 updates](https://github.com/Azure/setup-helm/pull/245)
+    - [#243 — Bump the actions group with 2 updates](https://github.com/Azure/setup-helm/pull/243)
+    - [#240 — Bump prettier from 3.6.2 to 3.7.3](https://github.com/Azure/setup-helm/pull/240)
+    - [#234 — Bump glob from 10.4.5 to 10.5.0](https://github.com/Azure/setup-helm/pull/234)
+    - [#231 — Bump js-yaml from 3.14.1 to 3.14.2](https://github.com/Azure/setup-helm/pull/231)
+    - [#229 — Bump the actions group across 1 directory with 3 updates](https://github.com/Azure/setup-helm/pull/229)
+    - [#225 — Fix build error](https://github.com/Azure/setup-helm/pull/225)
+    - [#222 — Bump @types/node from 24.7.2 to 24.8.1](https://github.com/Azure/setup-helm/pull/222)
+    - [#220 — Bump the actions group across 1 directory with 4 updates](https://github.com/Azure/setup-helm/pull/220)
+    - [#216 — Bump the actions group across 1 directory with 4 updates](https://github.com/Azure/setup-helm/pull/216)
+    - [#213 — Bump the actions group with 2 updates](https://github.com/Azure/setup-helm/pull/213)
+    - [#212 — Bump jest from 30.0.5 to 30.1.2](https://github.com/Azure/setup-helm/pull/212)
+    - [#211 — Bump undici](https://github.com/Azure/setup-helm/pull/211)
+    - [#210 — Bump @types/node from 24.2.1 to 24.3.0](https://github.com/Azure/setup-helm/pull/210)
+  </Accordion>
+
+  <Accordion title="v4.x — Node.js 20 runtime">
+    ## v4.3.1 — 2025-08-12
+
+    This patch release improves security through dependency pinning, fixes TypeScript types, adds a pre-commit hook for code quality, and switches latest-version retrieval to a JSON-based approach.
+
+    ### Changes
+
+    - [#167 — Pinning action dependencies for security and reliability](https://github.com/Azure/setup-helm/pull/167)
+    - [#181 — Fix types and update node version](https://github.com/Azure/setup-helm/pull/181)
+    - [#191 — Mock arch to make tests pass on ARM hosts](https://github.com/Azure/setup-helm/pull/191)
+    - [#192 — Remove unnecessary prebuild script](https://github.com/Azure/setup-helm/pull/192)
+    - [#203 — Update helm version retrieval to use JSON output for latest version](https://github.com/Azure/setup-helm/pull/203)
+    - [#207 — Update helm version to v3.18.4 and add matrix for tests](https://github.com/Azure/setup-helm/pull/207)
+
+    ### Added
+
+    - [#197 — Add pre-commit hook](https://github.com/Azure/setup-helm/pull/197)
+
+    ---
+
+    ## v4.3.0 — 2025-02-15
+
+    This release adds cache restore logging so you can see when a cached Helm binary is reused, introduces Dependabot for automated dependency management, and updates dependencies.
+
+    - [#152 — Log when restoring from cache](https://github.com/Azure/setup-helm/pull/152)
+    - [#157 — Dependencies update](https://github.com/Azure/setup-helm/pull/157)
+    - [#137 — Add Dependabot](https://github.com/Azure/setup-helm/pull/137)
+
+    ---
+
+    ## v4.2.0 — 2024-04-15
+
+    This release fixes OS detection so the action correctly selects the OS-native archive extension (`.tar.gz` on Linux and macOS, `.zip` on Windows) when downloading the Helm binary.
+
+    - [#124 — Fix OS detection and download OS-native archive extension](https://github.com/Azure/setup-helm/pull/124)
+
+    ---
+
+    ## v4.1.0 — 2024-03-01
+
+    This release changes how the action resolves the latest Helm version. Instead of querying GitHub Releases, it now reads the version from the official Helm published file, making resolution more reliable.
+
+    - [#130 — Switch to Helm published file for latest version detection](https://github.com/Azure/setup-helm/pull/130)
+
+    ---
+
+    ## v4.0.0 — 2024-02-12
+
+    This release upgrades the action runner from Node.js 16 to Node.js 20 because GitHub deprecated the node16 runtime. This is a **breaking change** for self-hosted runners that do not have Node.js 20 available.
+
+    - [#121 — Update to node20 as node16 is deprecated](https://github.com/Azure/setup-helm/pull/121)
+  </Accordion>
+</AccordionGroup>

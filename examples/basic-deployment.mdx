@@ -1,0 +1,220 @@
+---
+title: "Deploy to Kubernetes with Helm"
+description: "Learn how to install Helm in a GitHub Actions workflow and use it to deploy a chart to a Kubernetes cluster with helm upgrade --install."
+---
+
+You can use `azure/setup-helm` to install Helm on a GitHub Actions runner and then deploy a Kubernetes application in the same workflow. This page walks you through a complete deployment workflow — from checking out code to verifying a running release — and also shows a minimal example for confirming Helm is available.
+
+## Complete deployment workflow
+
+The workflow below triggers on every push to `main`, installs a pinned version of Helm, authenticates to your cluster using a kubeconfig secret, runs `helm upgrade --install`, and then verifies the rollout succeeded.
+
+<Steps>
+  <Step title="Trigger on push to main">
+    Set the workflow to run whenever code lands on your default branch.
+
+    ```yaml trigger
+    on:
+      push:
+        branches:
+          - main
+    ```
+  </Step>
+
+  <Step title="Check out your repository">
+    Use `actions/checkout` so subsequent steps can read your Helm chart source.
+
+    ```yaml checkout
+    - name: Check out repository
+      uses: actions/checkout@v4
+    ```
+  </Step>
+
+  <Step title="Set up kubectl">
+    Install `kubectl` before Helm so it is available for the verification step.
+
+    ```yaml setup-kubectl
+    - name: Set up kubectl
+      uses: azure/setup-kubectl@v4
+      with:
+        version: 'latest'
+    ```
+
+    <Note>
+      `azure/setup-kubectl` follows the same pattern as `azure/setup-helm`. If you manage `kubectl` through another mechanism (for example, it is pre-installed on your runner image), you can skip this step.
+    </Note>
+  </Step>
+
+  <Step title="Set up Helm">
+    Install a specific Helm version and capture the binary path as an output. Give the step an `id` so you can reference `helm-path` later.
+
+    ```yaml setup-helm
+    - name: Set up Helm
+      id: install
+      uses: azure/setup-helm@v5
+      with:
+        version: 'v3.18.4'
+    ```
+
+    The action adds the Helm binary to `PATH` automatically, but `steps.install.outputs.helm-path` gives you the absolute path when you need it explicitly — for example, in a script that bypasses the shell's `PATH` lookup.
+  </Step>
+
+  <Step title="Authenticate to your Kubernetes cluster">
+    Write the kubeconfig from a repository secret so `kubectl` and Helm can reach your cluster.
+
+    ```yaml kubeconfig
+    - name: Configure kubeconfig
+      run: |
+        mkdir -p $HOME/.kube
+        echo "${{ secrets.KUBECONFIG }}" > $HOME/.kube/config
+        chmod 600 $HOME/.kube/config
+    ```
+
+    <Note>
+      Store the base64-encoded kubeconfig in a GitHub Actions secret named `KUBECONFIG`. Different cluster providers (AKS, EKS, GKE) offer CLI commands to export a kubeconfig — consult your provider's documentation for the exact command.
+    </Note>
+  </Step>
+
+  <Step title="Deploy the chart with helm upgrade --install">
+    Run `helm upgrade --install` to create or update the release. Pass image tag and namespace values inline.
+
+    ```yaml deploy
+    - name: Deploy
+      run: |
+        helm upgrade --install my-app ./charts/my-app \
+          --namespace production \
+          --create-namespace \
+          --set image.tag="${{ github.sha }}" \
+          --wait \
+          --timeout 5m
+    ```
+
+    The `--wait` flag makes Helm poll until all Pods are ready, and `--timeout 5m` fails the step if the rollout takes longer than five minutes.
+  </Step>
+
+  <Step title="Verify the deployment">
+    Confirm the release is in a `deployed` state before the workflow succeeds.
+
+    ```yaml verify
+    - name: Verify deployment
+      run: |
+        helm status my-app --namespace production
+        kubectl rollout status deployment/my-app --namespace production
+    ```
+  </Step>
+</Steps>
+
+## Full workflow file
+
+Here is the complete workflow combining all steps above.
+
+```yaml deploy-to-kubernetes.yml
+name: Deploy to Kubernetes
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up kubectl
+        uses: azure/setup-kubectl@v4
+        with:
+          version: 'latest'
+
+      - name: Set up Helm
+        id: install
+        uses: azure/setup-helm@v5
+        with:
+          version: 'v3.18.4'
+
+      - name: Configure kubeconfig
+        run: |
+          mkdir -p $HOME/.kube
+          echo "${{ secrets.KUBECONFIG }}" > $HOME/.kube/config
+          chmod 600 $HOME/.kube/config
+
+      - name: Deploy
+        run: |
+          helm upgrade --install my-app ./charts/my-app \
+            --namespace production \
+            --create-namespace \
+            --set image.tag="${{ github.sha }}" \
+            --wait \
+            --timeout 5m
+
+      - name: Verify deployment
+        run: |
+          helm status my-app --namespace production
+          kubectl rollout status deployment/my-app --namespace production
+```
+
+## Using the helm-path output
+
+The `helm-path` output contains the absolute path to the cached Helm binary. Reference it in any later step via `steps.<id>.outputs.helm-path`.
+
+```yaml helm-path-usage
+- name: Set up Helm
+  id: install
+  uses: azure/setup-helm@v5
+  with:
+    version: 'v3.18.4'
+
+- name: Print Helm binary location
+  run: echo "Helm is at ${{ steps.install.outputs.helm-path }}"
+
+- name: Run Helm with explicit path
+  run: ${{ steps.install.outputs.helm-path }} version
+```
+
+<Tip>
+  You rarely need `helm-path` directly because the action prepends the binary's directory to `PATH`. It is most useful in scripts or container-based steps where `PATH` may not be inherited from the runner shell.
+</Tip>
+
+## Verify Helm is installed
+
+If you only need to confirm that Helm is available — for example, in a CI sanity check — use a minimal workflow.
+
+```yaml verify-only.yml
+name: Verify Helm
+
+on: [push]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up Helm
+        uses: azure/setup-helm@v5
+        with:
+          version: 'v3.18.4'
+
+      - name: Check Helm version
+        run: helm version
+```
+
+Running `helm version` returns the full version string. This is the same validation pattern the action's own integration tests use to confirm a successful install.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Inputs and outputs" icon="sliders" href="/usage/inputs-outputs">
+    See every input and output the action accepts, including `version`, `downloadBaseURL`, and `helm-path`.
+  </Card>
+  <Card title="Version selection" icon="tag" href="/usage/version-selection">
+    Learn how to pin a version, use `latest`, or omit the leading `v`.
+  </Card>
+  <Card title="Multi-platform builds" icon="layer-group" href="/examples/multi-platform">
+    Run setup-helm across Linux, macOS, and Windows using a matrix strategy.
+  </Card>
+  <Card title="Custom download URL" icon="link" href="/usage/custom-download-url">
+    Download Helm from an internal mirror or air-gapped registry instead of get.helm.sh.
+  </Card>
+</CardGroup>

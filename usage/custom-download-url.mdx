@@ -1,0 +1,73 @@
+---
+title: "Using a custom Helm download URL"
+description: "How to override the default Helm download URL in azure/setup-helm to support air-gapped environments, corporate proxies, and internal artifact mirrors."
+---
+
+By default, `azure/setup-helm` downloads Helm archives from `https://get.helm.sh`. If your runner operates in an air-gapped environment, sits behind a corporate proxy, or you maintain an internal mirror of Helm releases, you can override this base URL using the `downloadBaseURL` input.
+
+## How the download URL is constructed
+
+The action builds the full download URL by appending a filename to the base URL. The filename encodes the Helm version, the runner's operating system, its CPU architecture, and the appropriate archive format:
+
+```typescript
+const urlPath = `helm-${version}-${getPlatform()}-${getArch()}.${getArchiveExtension()}`
+const url = new URL(urlPath, baseURL)
+```
+
+The table below shows the values each component resolves to at runtime.
+
+| Component | Possible values |
+|-----------|----------------|
+| Platform  | `linux`, `darwin`, `windows` |
+| Arch      | `amd64` (for x64 runners), `arm64` |
+| Extension | `tar.gz` (Linux and macOS), `zip` (Windows) |
+
+For example, on a Linux x64 runner requesting `v3.18.4`, the action constructs:
+
+```
+https://get.helm.sh/helm-v3.18.4-linux-amd64.tar.gz
+```
+
+Your mirror must serve files at the same relative path structure so the action can resolve the URL correctly.
+
+## Use cases
+
+- **Air-gapped environments** — runners with no outbound internet access can pull from an internal object store or package registry that pre-caches Helm releases.
+- **Corporate proxies** — some organizations route all artifact downloads through an internal proxy that re-serves content from an approved URL.
+- **Bandwidth or rate-limit control** — an internal mirror reduces external traffic and avoids any per-IP download throttling on the public Helm server.
+
+## Example workflow
+
+The following workflow installs Helm from an internal mirror at `https://artifacts.example.internal/helm/`:
+
+```yaml
+name: Deploy with Helm
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: azure/setup-helm@v5.0.0
+        with:
+          version: 'v3.18.4'
+          downloadBaseURL: 'https://artifacts.example.internal/helm/'
+
+      - name: Verify installation
+        run: helm version
+
+      - name: Deploy chart
+        run: helm upgrade --install my-app ./chart --namespace production
+```
+
+The mirror at `https://artifacts.example.internal/helm/` must expose the archive at the path the action constructs — in this case `helm-v3.18.4-linux-amd64.tar.gz` relative to the base URL.
+
+<Note>
+  The `downloadBaseURL` value must end with a trailing slash. The action uses the JavaScript `URL` constructor (`new URL(filename, baseURL)`) to combine them. Without a trailing slash, the constructor replaces the last path segment rather than appending — for example, `https://example.internal/helm` + `helm-v3.18.4-linux-amd64.tar.gz` resolves to `https://example.internal/helm-v3.18.4-linux-amd64.tar.gz` instead of `https://example.internal/helm/helm-v3.18.4-linux-amd64.tar.gz`.
+</Note>
